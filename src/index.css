@@ -8,10 +8,51 @@
   --apple-red:     #FF3B30;
   --apple-orange:  #FF9500;
   --apple-purple:  #AF52DE;
-  --apple-bg:      #F5F5F7;
-  --apple-label:   #1D1D1F;
-  --apple-label2:  #6E6E73;
-  --apple-label3:  #86868B;
+
+  --apple-bg:         #F5F5F7;
+  --apple-surface:    #FFFFFF;
+  --apple-surface-2:  #F5F5F7;
+  --apple-surface-3:  #EBEBED;
+  --apple-label:      #1D1D1F;
+  --apple-label-2:    #6E6E73;
+  --apple-label-3:    #86868B;
+  --apple-separator:  rgba(0,0,0,0.08);
+  --apple-sep-dark:   rgba(0,0,0,0.14);
+
+  --apple-blue-light:   #E8F1FB;
+  --apple-green-light:  #E8F8ED;
+  --apple-red-light:    #FFF0EF;
+  --apple-orange-light: #FFF3E0;
+  --apple-purple-light: #F5EDFB;
+
+  /* Translucent glass surface used by sidebar / top bar */
+  --apple-glass:    rgba(255,255,255,0.80);
+  --apple-zebra:    #FAFAFA;
+  --scrollbar-thumb: rgba(0,0,0,0.15);
+  --scrollbar-thumb-hover: rgba(0,0,0,0.25);
+}
+
+.dark {
+  --apple-bg:         #000000;
+  --apple-surface:    #1C1C1E;
+  --apple-surface-2:  #2C2C2E;
+  --apple-surface-3:  #3A3A3C;
+  --apple-label:      #F5F5F7;
+  --apple-label-2:    #AEAEB2;
+  --apple-label-3:    #8E8E93;
+  --apple-separator:  rgba(255,255,255,0.10);
+  --apple-sep-dark:   rgba(255,255,255,0.16);
+
+  --apple-blue-light:   rgba(0,113,227,0.20);
+  --apple-green-light:  rgba(52,199,89,0.18);
+  --apple-red-light:    rgba(255,59,48,0.18);
+  --apple-orange-light: rgba(255,149,0,0.18);
+  --apple-purple-light: rgba(175,82,222,0.20);
+
+  --apple-glass:    rgba(28,28,30,0.72);
+  --apple-zebra:    #242426;
+  --scrollbar-thumb: rgba(255,255,255,0.18);
+  --scrollbar-thumb-hover: rgba(255,255,255,0.30);
 }
 
 * {
@@ -29,11 +70,14 @@ html, body, #root {
   color: var(--apple-label);
 }
 
+/* Theme background transition */
+html, body, #root { transition: background-color 400ms ease; }
+
 /* Apple-style scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
 
 /* Remove input outlines; we handle focus ourselves */
 input:focus, select:focus, textarea:focus { outline: none; }
@@ -43,13 +87,13 @@ input:focus, select:focus, textarea:focus { outline: none; }
 
 @layer components {
   .apple-card {
-    @apply bg-white rounded-apple-lg shadow-apple;
+    @apply bg-apple-surface rounded-apple-lg shadow-apple;
   }
   .apple-card-hover {
     @apply apple-card hover:shadow-apple-md cursor-pointer;
   }
   .apple-input {
-    @apply w-full bg-apple-surface-2 border border-transparent rounded-apple px-4 py-3 text-apple-label placeholder-apple-label-3 focus:border-apple-blue focus:bg-white focus:shadow-[0_0_0_3px_rgba(0,113,227,0.15)] text-[15px];
+    @apply w-full bg-apple-surface-2 border border-transparent rounded-apple px-4 py-3 text-apple-label placeholder-apple-label-3 focus:border-apple-blue focus:bg-apple-surface focus:shadow-[0_0_0_3px_rgba(0,113,227,0.15)] text-[15px];
   }
   .apple-btn-primary {
     @apply bg-apple-blue text-white font-semibold rounded-apple px-5 py-[10px] text-[15px] hover:bg-[#0077ED] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
@@ -66,4 +110,76 @@ input:focus, select:focus, textarea:focus { outline: none; }
   .apple-badge {
     @apply inline-flex items-center px-2.5 py-[3px] rounded-full text-[12px] font-semibold;
   }
+}
+
+/* ── iOS-style liquid-glass day/night toggle ── */
+.theme-toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 54px;
+  height: 30px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.20);
+  background: linear-gradient(160deg, #6fb6ff 0%, #4a9bff 55%, #8ecbff 100%);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.45), inset 0 -2px 4px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.18);
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 500ms ease, border-color 500ms ease, box-shadow 500ms ease;
+}
+.theme-toggle[data-dark="true"] {
+  background: linear-gradient(160deg, #1c1c3a 0%, #10102a 55%, #26264d 100%);
+  border-color: rgba(255,255,255,0.14);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.14), inset 0 -2px 4px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.35);
+}
+/* faint stars that fade in at night */
+.theme-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 14px 9px, rgba(255,255,255,0.9) 50%, transparent),
+    radial-gradient(1px 1px at 22px 20px, rgba(255,255,255,0.7) 50%, transparent),
+    radial-gradient(1.5px 1.5px at 33px 12px, rgba(255,255,255,0.85) 50%, transparent);
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+.theme-toggle[data-dark="true"]::after { opacity: 1; }
+
+.theme-toggle-knob {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f2f2f4 70%, #e6e6ea 100%);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.30), inset 0 1px 1px rgba(255,255,255,0.95);
+  /* spring slide with a soft overshoot — iOS switch feel */
+  transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 200ms ease;
+  transform: translateX(0);
+}
+.theme-toggle[data-dark="true"] .theme-toggle-knob {
+  transform: translateX(24px);
+}
+/* pill-squish on press, like a real iOS toggle */
+.theme-toggle:active .theme-toggle-knob { width: 28px; }
+.theme-toggle[data-dark="true"]:active .theme-toggle-knob { transform: translateX(20px); }
+
+.theme-toggle .tt-icon {
+  position: absolute;
+  transition: opacity 350ms ease, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-toggle .tt-sun  { color: #FF9500; opacity: 1; transform: rotate(0deg) scale(1); }
+.theme-toggle .tt-moon { color: #5E5CE6; opacity: 0; transform: rotate(-90deg) scale(0.3); }
+.theme-toggle[data-dark="true"] .tt-sun  { opacity: 0; transform: rotate(90deg) scale(0.3); }
+.theme-toggle[data-dark="true"] .tt-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-knob, .theme-toggle .tt-icon { transition: none; }
 }

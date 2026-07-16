@@ -3,6 +3,7 @@ import { LayoutDashboard, Users, BarChart2, TrendingUp, LogOut, X, Trash2 } from
 import { cn } from '../lib/utils'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import ThemeToggle from './ThemeToggle'
 
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -31,7 +32,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
     .reduce((s, b) => s + b.remaining_balance, 0)
 
   return (
-    <aside className="flex flex-col w-[220px] min-h-screen bg-white/80 backdrop-blur-apple border-r border-apple-separator shrink-0">
+    <aside className="flex flex-col w-[220px] min-h-screen bg-[var(--apple-glass)] backdrop-blur-apple border-r border-apple-separator shrink-0">
       {/* Logo */}
       <div className="px-6 pt-8 pb-6">
         <div className="flex items-center gap-2.5">
@@ -76,6 +77,12 @@ export default function Sidebar({ onClose }: SidebarProps) {
           )
         })}
       </nav>
+
+      {/* Appearance */}
+      <div className="px-4 pb-3 flex items-center justify-between">
+        <span className="text-[13px] font-medium text-apple-label-2">Appearance</span>
+        <ThemeToggle />
+      </div>
 
       {/* User + signout */}
       <div className="px-4 pb-4">

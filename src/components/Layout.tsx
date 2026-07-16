@@ -9,7 +9,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen bg-apple-bg">
       {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 h-11 bg-white/80 backdrop-blur-apple border-b border-apple-separator flex items-center px-4">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-30 h-11 bg-[var(--apple-glass)] backdrop-blur-apple border-b border-apple-separator flex items-center px-4">
         <button
           onClick={() => setDrawerOpen(true)}
           className="w-9 h-9 flex items-center justify-center rounded-[10px] hover:bg-apple-surface-2 text-apple-label"

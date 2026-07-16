@@ -142,7 +142,7 @@ export default function ClientDetail() {
                   <div className={cn(
                     'hidden sm:grid gap-4 items-center px-6 py-4 group',
                     isAdmin ? 'grid-cols-[auto_1fr_auto_auto_auto]' : 'grid-cols-[auto_1fr_auto_auto]',
-                    idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]',
+                    idx % 2 === 0 ? 'bg-apple-surface' : 'bg-[var(--apple-zebra)]',
                     isAdmin && 'hover:bg-blue-50/40'
                   )}>
                     <div className="w-24">
@@ -188,7 +188,7 @@ export default function ClientDetail() {
                   {/* ── Mobile card ── */}
                   <div className={cn(
                     'sm:hidden px-4 py-3.5',
-                    idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
+                    idx % 2 === 0 ? 'bg-apple-surface' : 'bg-[var(--apple-zebra)]'
                   )}>
                     <div className="flex items-start gap-3">
                       {/* Direction icon */}

@@ -53,7 +53,7 @@ export default function Clients() {
               onClick={() => setFilter(f)}
               className={cn(
                 'px-4 py-2 rounded-[8px] text-[13px] font-medium capitalize transition-all',
-                filter === f ? 'bg-white text-apple-label shadow-apple' : 'text-apple-label-2 hover:text-apple-label'
+                filter === f ? 'bg-apple-surface text-apple-label shadow-apple' : 'text-apple-label-2 hover:text-apple-label'
               )}
             >
               {f}

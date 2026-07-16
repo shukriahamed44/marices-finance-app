@@ -2,32 +2,34 @@ import type { Config } from 'tailwindcss'
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       colors: {
+        // Neutral + tint tokens resolve to CSS vars so a `.dark` class flips the whole app.
         apple: {
           blue:       '#0071E3',
-          'blue-light': '#E8F1FB',
+          'blue-light': 'var(--apple-blue-light)',
           green:      '#34C759',
-          'green-light': '#E8F8ED',
+          'green-light': 'var(--apple-green-light)',
           red:        '#FF3B30',
-          'red-light':  '#FFF0EF',
+          'red-light':  'var(--apple-red-light)',
           orange:     '#FF9500',
-          'orange-light': '#FFF3E0',
+          'orange-light': 'var(--apple-orange-light)',
           purple:     '#AF52DE',
-          'purple-light': '#F5EDFB',
-          bg:         '#F5F5F7',
-          surface:    '#FFFFFF',
-          'surface-2': '#F5F5F7',
-          'surface-3': '#EBEBED',
-          label:      '#1D1D1F',
-          'label-2':  '#6E6E73',
-          'label-3':  '#86868B',
-          separator:  'rgba(0,0,0,0.08)',
-          'sep-dark': 'rgba(0,0,0,0.14)',
+          'purple-light': 'var(--apple-purple-light)',
+          bg:         'var(--apple-bg)',
+          surface:    'var(--apple-surface)',
+          'surface-2': 'var(--apple-surface-2)',
+          'surface-3': 'var(--apple-surface-3)',
+          label:      'var(--apple-label)',
+          'label-2':  'var(--apple-label-2)',
+          'label-3':  'var(--apple-label-3)',
+          separator:  'var(--apple-separator)',
+          'sep-dark': 'var(--apple-sep-dark)',
         },
       },
       borderRadius: {

@@ -11,7 +11,7 @@ const PIE_COLORS = ['#0071E3', '#34C759', '#FF9500', '#AF52DE', '#FF3B30', '#5AC
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ value: number; name: string }> }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white rounded-apple px-3 py-2 shadow-apple-md text-[13px]">
+    <div className="bg-apple-surface rounded-apple px-3 py-2 shadow-apple-md text-[13px]">
       <p className="font-semibold text-apple-label">{payload[0].name}</p>
       <p className="text-apple-blue font-bold">LKR {formatCurrency(payload[0].value)}</p>
     </div>
@@ -191,7 +191,7 @@ export default function Reports() {
         </div>
         <div className="divide-y divide-apple-separator">
           {activeBalances.map((b, idx) => (
-            <div key={b.id} className={cn('grid grid-cols-5 gap-4 px-6 py-4 items-center', idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]')}>
+            <div key={b.id} className={cn('grid grid-cols-5 gap-4 px-6 py-4 items-center', idx % 2 === 0 ? 'bg-apple-surface' : 'bg-[var(--apple-zebra)]')}>
               <div>
                 <div className="text-[14px] font-semibold text-apple-label">{b.name}</div>
                 {b.return_rate && <div className="text-[12px] text-apple-label-3">{b.return_rate}% rate</div>}
