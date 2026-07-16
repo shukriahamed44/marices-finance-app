@@ -21,9 +21,18 @@ export interface Investor {
   deleted_at: string | null
 }
 
+export interface Investment {
+  id: string
+  investor_id: string
+  name: string
+  created_at: string
+  deleted_at: string | null
+}
+
 export interface Transaction {
   id: string
   investor_id: string
+  investment_id: string | null
   date: string
   type: TransactionType
   direction: TransactionDirection
@@ -31,6 +40,18 @@ export interface Transaction {
   purpose: string | null
   notes: string | null
   created_at: string
+}
+
+// Derived per-business stats. id === null is the legacy "General" bucket.
+export interface InvestmentStat {
+  id: string | null
+  name: string
+  invested: number
+  paid: number
+  remaining_capital: number
+  profit: number
+  status: 'active' | 'closed'
+  tx_count: number
 }
 
 export interface InvestorBalance {

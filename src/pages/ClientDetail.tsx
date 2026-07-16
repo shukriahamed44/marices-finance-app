@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Plus, Edit2, ArrowUpRight, ArrowDownLeft, Pencil } from 'lucide-react'
+import { ChevronLeft, Plus, Edit2, ArrowUpRight, ArrowDownLeft, Pencil, TrendingUp, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import TransactionModal from '../components/TransactionModal'
@@ -10,20 +10,26 @@ import { formatCurrency, formatDate, getAvatarColor, getInitials, cn } from '../
 import { TRANSACTION_LABELS } from '../lib/types'
 import type { Transaction } from '../lib/types'
 
+const GENERAL = '__general__'
+
 export default function ClientDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { getInvestorById, getBalanceById, getTransactionsByInvestor, updateTransaction, deleteTransaction } = useApp()
+  const { getInvestorById, getBalanceById, getTransactionsByInvestor, updateTransaction, deleteTransaction, getInvestmentStats } = useApp()
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
 
   const [txOpen, setTxOpen]         = useState(false)
   const [editOpen, setEditOpen]     = useState(false)
   const [editTx, setEditTx]         = useState<Transaction | null>(null)
+  const [activeTab, setActiveTab]   = useState<string>('all')  // 'all' | investment id | GENERAL
+  const [profitOpen, setProfitOpen] = useState(false)
 
   const investor = getInvestorById(id ?? '')
   const balance  = getBalanceById(id ?? '')
   const txs      = getTransactionsByInvestor(id ?? '')
+  const stats    = getInvestmentStats(id ?? '')
+  const totalProfit = stats.reduce((s, b) => s + b.profit, 0)
 
   if (!investor || !balance) {
     return (
@@ -34,7 +40,12 @@ export default function ClientDetail() {
     )
   }
 
-  const chronological = [...txs].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+  const tabKey = (bId: string | null) => bId ?? GENERAL
+  const tabTxs = activeTab === 'all' ? txs : txs.filter(t => tabKey(t.investment_id) === activeTab)
+  const activeBucket = activeTab === 'all' ? null : stats.find(b => tabKey(b.id) === activeTab) ?? null
+
+  // Running balance computed within the current view (all txs, or one business).
+  const chronological = [...tabTxs].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   let running = 0
   const withRunning = chronological.map(tx => {
     running += tx.direction === 'in' ? tx.amount : -tx.amount
@@ -42,9 +53,12 @@ export default function ClientDetail() {
   })
   const displayTxs = [...withRunning].reverse()
 
-  const expectedProfit = balance.return_rate && balance.total_invested
-    ? (balance.total_invested * balance.return_rate) / 100
-    : null
+  const profitRecords = stats.filter(b => b.profit > 0)
+
+  // Footer totals follow the current view.
+  const viewInvested  = activeBucket ? activeBucket.invested : balance.total_invested
+  const viewPaid      = activeBucket ? activeBucket.paid : balance.total_paid
+  const viewRemaining = activeBucket ? activeBucket.invested - activeBucket.paid : balance.remaining_balance
 
   return (
     <div className="p-4 md:p-8 max-w-4xl">
@@ -106,11 +120,78 @@ export default function ClientDetail() {
           <div className="text-[12px] font-medium text-apple-label-3 mb-1">Total Paid</div>
           <div className="text-[20px] font-bold text-apple-orange">LKR {formatCurrency(balance.total_paid)}</div>
         </div>
-        <div className="apple-card p-4">
-          <div className="text-[12px] font-medium text-apple-label-3 mb-1">{expectedProfit ? 'Expected Profit' : 'Profit Paid'}</div>
-          <div className="text-[20px] font-bold text-apple-green">LKR {formatCurrency(expectedProfit ?? balance.total_profit_paid)}</div>
-        </div>
+        <button
+          onClick={() => totalProfit > 0 && setProfitOpen(true)}
+          className={cn('apple-card p-4 text-left', totalProfit > 0 && 'apple-card-hover')}
+        >
+          <div className="text-[12px] font-medium text-apple-label-3 mb-1 flex items-center gap-1">
+            Total Profit {totalProfit > 0 && <TrendingUp size={12} className="text-apple-green" />}
+          </div>
+          <div className="text-[20px] font-bold text-apple-green">LKR {formatCurrency(totalProfit)}</div>
+          {totalProfit > 0 && <div className="text-[11px] text-apple-label-3 mt-0.5">Tap to see breakdown</div>}
+        </button>
       </div>
+
+      {/* Business tabs */}
+      {stats.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
+          <button
+            onClick={() => setActiveTab('all')}
+            className={cn('px-3.5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all',
+              activeTab === 'all' ? 'bg-apple-blue text-white shadow-apple' : 'bg-apple-surface-2 text-apple-label-2 hover:text-apple-label')}
+          >
+            All
+          </button>
+          {stats.map(b => {
+            const key = tabKey(b.id)
+            const active = activeTab === key
+            return (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={cn('px-3.5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all flex items-center gap-1.5',
+                  active ? 'bg-apple-blue text-white shadow-apple' : 'bg-apple-surface-2 text-apple-label-2 hover:text-apple-label')}
+              >
+                <span className={cn('w-1.5 h-1.5 rounded-full', b.status === 'active' ? 'bg-apple-green' : 'bg-apple-label-3',
+                  active && 'ring-1 ring-white/60')} />
+                {b.name}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Selected business summary */}
+      {activeBucket && (
+        <div className="apple-card p-4 mb-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[16px] font-bold text-apple-label">{activeBucket.name}</h3>
+              <span className={cn('apple-badge', activeBucket.status === 'active' ? 'bg-apple-green-light text-apple-green' : 'bg-apple-surface-3 text-apple-label-3')}>
+                {activeBucket.status}
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <div className="text-[11px] text-apple-label-3">Invested</div>
+              <div className="text-[15px] font-bold text-apple-label">LKR {formatCurrency(activeBucket.invested)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-apple-label-3">Returned</div>
+              <div className="text-[15px] font-bold text-apple-orange">LKR {formatCurrency(activeBucket.paid)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-apple-label-3">Remaining Capital</div>
+              <div className="text-[15px] font-bold text-apple-blue">LKR {formatCurrency(activeBucket.remaining_capital)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-apple-label-3">Profit Given</div>
+              <div className="text-[15px] font-bold text-apple-green">LKR {formatCurrency(activeBucket.profit)}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Ledger */}
       <div className="apple-card overflow-hidden">
@@ -237,11 +318,11 @@ export default function ClientDetail() {
             <div className="w-24" />
             <div className="text-[13px] font-semibold text-apple-label-2">Totals</div>
             <div className="w-32 text-right">
-              <div className="text-[13px] text-apple-green font-bold">+{formatCurrency(balance.total_invested)}</div>
-              <div className="text-[13px] text-apple-red font-bold">-{formatCurrency(balance.total_paid)}</div>
+              <div className="text-[13px] text-apple-green font-bold">+{formatCurrency(viewInvested)}</div>
+              <div className="text-[13px] text-apple-red font-bold">-{formatCurrency(viewPaid)}</div>
             </div>
             <div className="w-36 text-right">
-              <div className="text-[14px] font-bold text-apple-blue">{formatCurrency(balance.remaining_balance)}</div>
+              <div className="text-[14px] font-bold text-apple-blue">{formatCurrency(viewRemaining)}</div>
             </div>
             {isAdmin && <div className="w-8" />}
           </div>
@@ -249,12 +330,12 @@ export default function ClientDetail() {
           <div className="sm:hidden flex items-center justify-between">
             <div>
               <div className="text-[11px] font-medium text-apple-label-3 uppercase tracking-wide mb-1">Totals</div>
-              <div className="text-[12px] text-apple-green font-bold">+{formatCurrency(balance.total_invested)} in</div>
-              <div className="text-[12px] text-apple-red font-bold">-{formatCurrency(balance.total_paid)} out</div>
+              <div className="text-[12px] text-apple-green font-bold">+{formatCurrency(viewInvested)} in</div>
+              <div className="text-[12px] text-apple-red font-bold">-{formatCurrency(viewPaid)} out</div>
             </div>
             <div className="text-right">
               <div className="text-[11px] font-medium text-apple-label-3 uppercase tracking-wide mb-1">Balance</div>
-              <div className="text-[18px] font-bold text-apple-blue">{formatCurrency(balance.remaining_balance)}</div>
+              <div className="text-[18px] font-bold text-apple-blue">{formatCurrency(viewRemaining)}</div>
             </div>
           </div>
         </div>
@@ -269,6 +350,43 @@ export default function ClientDetail() {
         onSave={updateTransaction}
         onDelete={deleteTransaction}
       />
+
+      {/* Profit breakdown */}
+      {profitOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setProfitOpen(false)} />
+          <div className="relative w-full sm:max-w-md bg-apple-surface rounded-t-[24px] sm:rounded-[20px] shadow-apple-lg overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="sm:hidden flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-apple-surface-3" />
+            </div>
+            <div className="flex items-center justify-between px-6 pt-4 pb-3 border-b border-apple-separator">
+              <div>
+                <h2 className="text-[17px] font-semibold text-apple-label">Profit Given</h2>
+                <p className="text-[13px] text-apple-green font-bold">LKR {formatCurrency(totalProfit)} total</p>
+              </div>
+              <button onClick={() => setProfitOpen(false)} className="w-8 h-8 rounded-full bg-apple-surface-2 flex items-center justify-center hover:bg-apple-surface-3">
+                <X size={15} className="text-apple-label-2" />
+              </button>
+            </div>
+            <div className="px-6 py-4 overflow-y-auto divide-y divide-apple-separator">
+              {profitRecords.map(b => (
+                <div key={b.id ?? GENERAL} className="flex items-center justify-between py-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-apple-green-light flex items-center justify-center shrink-0">
+                      <TrendingUp size={15} className="text-apple-green" strokeWidth={2.5} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-semibold text-apple-label truncate">{b.name}</div>
+                      <div className="text-[12px] text-apple-label-3">Capital LKR {formatCurrency(b.invested)}</div>
+                    </div>
+                  </div>
+                  <span className="text-[15px] font-bold text-apple-green shrink-0">+{formatCurrency(b.profit)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

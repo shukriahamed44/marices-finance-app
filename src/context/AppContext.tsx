@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
-import type { Investor, Transaction, InvestorBalance, TransactionWithInvestor } from '../lib/types'
-import { MOCK_INVESTORS, MOCK_TRANSACTIONS } from '../lib/mockData'
+import type { Investor, Transaction, InvestorBalance, TransactionWithInvestor, Investment, InvestmentStat } from '../lib/types'
+import { MOCK_INVESTORS, MOCK_TRANSACTIONS, MOCK_INVESTMENTS } from '../lib/mockData'
 import { supabase, USE_MOCK } from '../lib/supabase'
 
 interface AppContextValue {
@@ -21,6 +21,10 @@ interface AppContextValue {
   getInvestorById: (id: string) => Investor | undefined
   getBalanceById: (id: string) => InvestorBalance | undefined
   getTransactionsByInvestor: (id: string) => Transaction[]
+  investments: Investment[]
+  getInvestmentsByInvestor: (id: string) => Investment[]
+  addInvestment: (investorId: string, name: string) => Promise<Investment | null>
+  getInvestmentStats: (investorId: string) => InvestmentStat[]
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -44,6 +48,7 @@ function computeBalances(investors: Investor[], transactions: Transaction[]): In
 export function AppProvider({ children }: { children: ReactNode }) {
   const [investors,    setInvestors]    = useState<Investor[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [investments,  setInvestments]  = useState<Investment[]>([])
   const [loading,      setLoading]      = useState(true)
 
   // ── Initial data load ────────────────────────────────────────
@@ -51,17 +56,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (USE_MOCK) {
       setInvestors(MOCK_INVESTORS)
       setTransactions(MOCK_TRANSACTIONS)
+      setInvestments(MOCK_INVESTMENTS)
       setLoading(false)
       return
     }
 
     async function load() {
-      const [invRes, txRes] = await Promise.all([
+      const [invRes, txRes, businessRes] = await Promise.all([
         supabase!.from('investors').select('*').order('name'),
         supabase!.from('transactions').select('*').order('date', { ascending: false }),
+        supabase!.from('investments').select('*').order('created_at'),
       ])
       if (invRes.data) setInvestors(invRes.data as Investor[])
       if (txRes.data)  setTransactions(txRes.data as Transaction[])
+      if (businessRes.data) setInvestments(businessRes.data as Investment[])
       setLoading(false)
     }
 
@@ -160,9 +168,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase!.from('investors').delete().eq('id', id)
     if (!error) {
       setTransactions(prev => prev.filter(t => t.investor_id !== id))
+      setInvestments(prev => prev.filter(iv => iv.investor_id !== id))
       setInvestors(prev => prev.filter(i => i.id !== id))
     }
   }, [])
+
+  // ── Investments (businesses) ─────────────────────────────────
+  const addInvestment = useCallback(async (investorId: string, name: string): Promise<Investment | null> => {
+    if (USE_MOCK) {
+      const inv: Investment = { id: crypto.randomUUID(), investor_id: investorId, name, created_at: new Date().toISOString(), deleted_at: null }
+      setInvestments(prev => [...prev, inv])
+      return inv
+    }
+    const { data, error } = await supabase!.from('investments').insert({ investor_id: investorId, name }).select().single()
+    if (error || !data) return null
+    const inv = data as Investment
+    setInvestments(prev => [...prev, inv])
+    return inv
+  }, [])
+
+  const getInvestmentsByInvestor = useCallback((id: string) =>
+    investments.filter(iv => iv.investor_id === id && !iv.deleted_at), [investments])
+
+  // Per-business derived stats. Includes a "General" bucket for legacy txns with no investment_id.
+  const getInvestmentStats = useCallback((investorId: string): InvestmentStat[] => {
+    const txs = transactions.filter(t => t.investor_id === investorId)
+    const buckets = getInvestmentsByInvestor(investorId).map(iv => ({ id: iv.id as string | null, name: iv.name }))
+    const hasGeneral = txs.some(t => !t.investment_id)
+    if (hasGeneral) buckets.push({ id: null, name: 'General' })
+
+    return buckets.map(({ id, name }) => {
+      const bTxs = txs.filter(t => (t.investment_id ?? null) === id)
+      const invested = bTxs.filter(t => t.direction === 'in').reduce((s, t) => s + t.amount, 0)
+      const paid     = bTxs.filter(t => t.direction === 'out').reduce((s, t) => s + t.amount, 0)
+      return {
+        id, name, invested, paid,
+        remaining_capital: Math.max(0, invested - paid),
+        profit: Math.max(0, paid - invested),
+        status: invested > 0 && paid >= invested ? 'closed' : 'active',
+        tx_count: bTxs.length,
+      }
+    })
+  }, [transactions, getInvestmentsByInvestor])
 
   // ── Lookups ──────────────────────────────────────────────────
   const getInvestorById           = useCallback((id: string) => investors.find(i => i.id === id), [investors])
@@ -177,6 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addTransaction, updateTransaction, deleteTransaction,
       addInvestor, updateInvestor, deleteInvestor, restoreInvestor, permanentlyDeleteInvestor,
       getInvestorById, getBalanceById, getTransactionsByInvestor,
+      investments, getInvestmentsByInvestor, addInvestment, getInvestmentStats,
     }}>
       {children}
     </AppContext.Provider>

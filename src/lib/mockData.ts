@@ -1,4 +1,6 @@
-import type { Investor, Transaction } from './types'
+import type { Investor, Transaction, Investment } from './types'
+
+export const MOCK_INVESTMENTS: Investment[] = []
 
 export const MOCK_INVESTORS: Investor[] = [
   { id: '1', name: 'Karuna Anna',    return_rate: 7,    phone: null, notes: null, status: 'active',      created_at: '2025-05-11T00:00:00Z', deleted_at: null },
@@ -12,7 +14,7 @@ export const MOCK_INVESTORS: Investor[] = [
   { id: '9', name: 'Raihan',         return_rate: 7,    phone: null, notes: null, status: 'placeholder', created_at: '2025-01-01T00:00:00Z', deleted_at: null },
 ]
 
-export const MOCK_TRANSACTIONS: Transaction[] = [
+const RAW_TX: Omit<Transaction, 'investment_id'>[] = [
   // ── Karuna Anna ──────────────────────────────────────────────
   { id: 't1',  investor_id: '1', date: '2026-05-11', type: 'investment_capital', direction: 'in',  amount: 318000,  purpose: 'Business',         notes: null,              created_at: '2026-05-11T00:00:00Z' },
   { id: 't2',  investor_id: '1', date: '2026-05-11', type: 'investment_capital', direction: 'in',  amount: 89000,   purpose: 'Business',         notes: null,              created_at: '2026-05-11T00:00:00Z' },
@@ -79,3 +81,5 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
   { id: 't55', investor_id: '7', date: '2025-05-09', type: 'capital_return',     direction: 'out', amount: 570000,  purpose: null,               notes: 'Mama Business',   created_at: '2025-05-09T00:00:00Z' },
   { id: 't56', investor_id: '7', date: '2025-06-15', type: 'capital_return',     direction: 'out', amount: 408000,  purpose: null,               notes: 'Lanka Hospital Lap', created_at: '2025-06-15T00:00:00Z' },
 ]
+
+export const MOCK_TRANSACTIONS: Transaction[] = RAW_TX.map(t => ({ ...t, investment_id: null }))

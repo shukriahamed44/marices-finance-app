@@ -14,14 +14,18 @@ interface Props {
 const TYPES_IN:  TransactionType[] = ['investment_capital', 'additional_capital']
 const TYPES_OUT: TransactionType[] = ['capital_return', 'profit_return', 'loan', 'adjustment']
 
+const NEW = '__new__'
+const GENERAL = '__general__'
+
 export default function TransactionModal({ open, onClose, defaultInvestorId }: Props) {
-  const { investors, addTransaction } = useApp()
+  const { investors, addTransaction, getInvestmentStats, addInvestment } = useApp()
   const [direction, setDirection]     = useState<'in' | 'out'>('in')
   const [type, setType]               = useState<TransactionType>('investment_capital')
   const [investorId, setInvestorId]   = useState(defaultInvestorId ?? '')
+  const [businessId, setBusinessId]   = useState('')
+  const [newBusiness, setNewBusiness] = useState('')
   const [amount, setAmount]           = useState('')
   const [date, setDate]               = useState(new Date().toISOString().split('T')[0])
-  const [purpose, setPurpose]         = useState('')
   const [notes, setNotes]             = useState('')
   const [error, setError]             = useState('')
   const amountRef = useRef<HTMLInputElement>(null)
@@ -29,7 +33,8 @@ export default function TransactionModal({ open, onClose, defaultInvestorId }: P
   useEffect(() => {
     if (open) {
       setInvestorId(defaultInvestorId ?? '')
-      setAmount(''); setPurpose(''); setNotes(''); setError('')
+      setBusinessId(''); setNewBusiness('')
+      setAmount(''); setNotes(''); setError('')
       setDirection('in'); setType('investment_capital')
       setDate(new Date().toISOString().split('T')[0])
       setTimeout(() => amountRef.current?.focus(), 80)
@@ -38,23 +43,44 @@ export default function TransactionModal({ open, onClose, defaultInvestorId }: P
 
   useEffect(() => {
     setType(direction === 'in' ? 'investment_capital' : 'capital_return')
+    setBusinessId(''); setNewBusiness('')  // NEW-business option only exists for money-in
   }, [direction])
 
+  // Reset business selection whenever the investor changes.
+  useEffect(() => { setBusinessId(''); setNewBusiness('') }, [investorId])
+
   const activeInvestors = investors.filter(i => i.status !== 'placeholder')
+  const businesses = investorId ? getInvestmentStats(investorId) : []
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!investorId)         return setError('Select an investor.')
-    if (!amount || isNaN(Number(amount.replace(/,/g, ''))) || Number(amount.replace(/,/g, '')) <= 0)
-      return setError('Enter a valid amount.')
+    if (!investorId) return setError('Select an investor.')
+    const amt = Number(amount.replace(/,/g, ''))
+    if (!amount || isNaN(amt) || amt <= 0) return setError('Enter a valid amount.')
 
-    addTransaction({
+    if (!businessId) return setError('Select a business/investment.')
+    if (businessId === NEW && !newBusiness.trim()) return setError('Name the new business.')
+
+    // Resolve which business this transaction belongs to.
+    let investment_id: string | null
+    if (businessId === NEW) {
+      const created = await addInvestment(investorId, newBusiness.trim())
+      if (!created) return setError('Could not create the business. Try again.')
+      investment_id = created.id
+    } else if (businessId === GENERAL) {
+      investment_id = null
+    } else {
+      investment_id = businessId
+    }
+
+    await addTransaction({
       investor_id: investorId,
+      investment_id,
       date,
       type,
       direction,
-      amount: Number(amount.replace(/,/g, '')),
-      purpose: purpose || null,
+      amount: amt,
+      purpose: null,
       notes: notes || null,
     })
     onClose()
@@ -128,6 +154,37 @@ export default function TransactionModal({ open, onClose, defaultInvestorId }: P
             </select>
           </div>
 
+          {/* Business / Investment */}
+          <div>
+            <label className="apple-label">Business / Investment</label>
+            <select
+              value={businessId}
+              onChange={e => setBusinessId(e.target.value)}
+              className="apple-input appearance-none"
+              disabled={!investorId}
+            >
+              <option value="">{investorId ? 'Select business…' : 'Select an investor first'}</option>
+              {businesses.map(b => (
+                <option key={b.id ?? GENERAL} value={b.id ?? GENERAL}>
+                  {b.name}{b.status === 'closed' ? ' (closed)' : ''}
+                </option>
+              ))}
+              {direction === 'in' && <option value={NEW}>＋ New business…</option>}
+            </select>
+            {direction === 'in' && businessId === NEW && (
+              <input
+                value={newBusiness}
+                onChange={e => setNewBusiness(e.target.value)}
+                placeholder="e.g. Phone Auction, Rental…"
+                className="apple-input mt-2"
+                autoFocus
+              />
+            )}
+            {direction === 'out' && investorId && businesses.length === 0 && (
+              <p className="text-[12px] text-apple-label-3 mt-1.5">No businesses yet — record capital in first.</p>
+            )}
+          </div>
+
           {/* Type */}
           <div>
             <label className="apple-label">Type</label>
@@ -143,14 +200,6 @@ export default function TransactionModal({ open, onClose, defaultInvestorId }: P
             <label className="apple-label">Date</label>
             <input type="date" value={date} onChange={e => setDate(e.target.value)} className="apple-input" />
           </div>
-
-          {/* Purpose */}
-          {direction === 'in' && (
-            <div>
-              <label className="apple-label">Purpose / Business</label>
-              <input value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="e.g. Phone Auction, Rental…" className="apple-input" />
-            </div>
-          )}
 
           {/* Notes */}
           <div>

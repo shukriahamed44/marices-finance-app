@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { X, Save } from 'lucide-react'
 import type { Transaction, TransactionType } from '../lib/types'
 import { TRANSACTION_LABELS } from '../lib/types'
+import { useApp } from '../context/AppContext'
 import { cn } from '../lib/utils'
 
 interface Props {
@@ -15,20 +16,23 @@ interface Props {
 const TYPES_IN:  TransactionType[] = ['investment_capital', 'additional_capital']
 const TYPES_OUT: TransactionType[] = ['capital_return', 'profit_return', 'loan', 'adjustment']
 
+const GENERAL = '__general__'
+
 export default function EditTransactionModal({ open, transaction, onClose, onSave, onDelete }: Props) {
+  const { getInvestmentStats } = useApp()
   const [type, setType]       = useState<TransactionType>('investment_capital')
+  const [businessId, setBusinessId] = useState('')
   const [amount, setAmount]   = useState('')
   const [date, setDate]       = useState('')
-  const [purpose, setPurpose] = useState('')
   const [notes, setNotes]     = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
     if (transaction && open) {
       setType(transaction.type)
+      setBusinessId(transaction.investment_id ?? GENERAL)
       setAmount(String(transaction.amount))
       setDate(transaction.date)
-      setPurpose(transaction.purpose ?? '')
       setNotes(transaction.notes ?? '')
       setConfirmDelete(false)
     }
@@ -36,14 +40,16 @@ export default function EditTransactionModal({ open, transaction, onClose, onSav
 
   if (!open || !transaction) return null
 
+  const businesses = getInvestmentStats(transaction.investor_id)
+
   function handleSave(e: React.FormEvent) {
     e.preventDefault()
     if (!transaction) return
     onSave(transaction.id, {
       type,
+      investment_id: businessId === GENERAL ? null : businessId,
       amount: Number(amount),
       date,
-      purpose: purpose || null,
       notes: notes || null,
     })
     onClose()
@@ -99,13 +105,19 @@ export default function EditTransactionModal({ open, transaction, onClose, onSav
             <input type="date" value={date} onChange={e => setDate(e.target.value)} className="apple-input" />
           </div>
 
-          {/* Purpose */}
-          {transaction.direction === 'in' && (
-            <div>
-              <label className="apple-label">Purpose</label>
-              <input value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Business purpose…" className="apple-input" />
-            </div>
-          )}
+          {/* Business / Investment */}
+          <div>
+            <label className="apple-label">Business / Investment</label>
+            <select value={businessId} onChange={e => setBusinessId(e.target.value)} className="apple-input appearance-none">
+              {businesses.map(b => (
+                <option key={b.id ?? GENERAL} value={b.id ?? GENERAL}>
+                  {b.name}{b.status === 'closed' ? ' (closed)' : ''}
+                </option>
+              ))}
+              {/* Ensure a General option exists even if no legacy txns remain */}
+              {!businesses.some(b => b.id === null) && <option value={GENERAL}>General</option>}
+            </select>
+          </div>
 
           {/* Notes */}
           <div>
