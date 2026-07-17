@@ -110,6 +110,22 @@ input:focus, select:focus, textarea:focus { outline: none; }
   .apple-badge {
     @apply inline-flex items-center px-2.5 py-[3px] rounded-full text-[12px] font-semibold;
   }
+  /* iOS 26 liquid-glass pill — used for the business tabs */
+  .glass-pill {
+    @apply px-3.5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap
+           text-apple-label-2 hover:text-apple-label transition-all active:scale-[0.97]
+           border border-white/25;
+    background: var(--apple-glass);
+    backdrop-filter: blur(14px) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 8px rgba(0,0,0,0.10);
+  }
+  /* Selected: one crisp green stroke + soft halo — no ring, it double-strokes the border. */
+  .glass-pill-on {
+    @apply text-apple-label;
+    border-color: var(--apple-green);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 10px rgba(52,199,89,0.28);
+  }
 }
 
 /* ── iOS-style liquid-glass day/night toggle ── */

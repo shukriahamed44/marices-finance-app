@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Plus, Edit2, ArrowUpRight, ArrowDownLeft, Pencil, TrendingUp, X } from 'lucide-react'
+import { ChevronLeft, ChevronDown, Plus, Edit2, ArrowUpRight, ArrowDownLeft, Pencil, TrendingUp, CheckCircle2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import TransactionModal from '../components/TransactionModal'
@@ -24,6 +24,7 @@ export default function ClientDetail() {
   const [editTx, setEditTx]         = useState<Transaction | null>(null)
   const [activeTab, setActiveTab]   = useState<string>('all')  // 'all' | investment id | GENERAL
   const [profitOpen, setProfitOpen] = useState(false)
+  const [showClosed, setShowClosed] = useState(false)
 
   const investor = getInvestorById(id ?? '')
   const balance  = getBalanceById(id ?? '')
@@ -41,6 +42,8 @@ export default function ClientDetail() {
   }
 
   const tabKey = (bId: string | null) => bId ?? GENERAL
+  const activeStats = stats.filter(b => b.status === 'active')
+  const closedStats = stats.filter(b => b.status === 'closed')
   const tabTxs = activeTab === 'all' ? txs : txs.filter(t => tabKey(t.investment_id) === activeTab)
   const activeBucket = activeTab === 'all' ? null : stats.find(b => tabKey(b.id) === activeTab) ?? null
 
@@ -132,32 +135,82 @@ export default function ClientDetail() {
         </button>
       </div>
 
-      {/* Business tabs */}
+      {/* Business tabs — active businesses only */}
       {stats.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
+        // py-2 keeps the selected pill's stroke/halo off the scroll container's clip edge
+        <div className="flex gap-2 overflow-x-auto py-2 -my-1 mb-3">
           <button
             onClick={() => setActiveTab('all')}
-            className={cn('px-3.5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all',
-              activeTab === 'all' ? 'bg-apple-blue text-white shadow-apple' : 'bg-apple-surface-2 text-apple-label-2 hover:text-apple-label')}
+            className={cn('glass-pill', activeTab === 'all' && 'glass-pill-on')}
           >
             All
           </button>
-          {stats.map(b => {
+          {activeStats.map(b => {
             const key = tabKey(b.id)
-            const active = activeTab === key
             return (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
-                className={cn('px-3.5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all flex items-center gap-1.5',
-                  active ? 'bg-apple-blue text-white shadow-apple' : 'bg-apple-surface-2 text-apple-label-2 hover:text-apple-label')}
+                className={cn('glass-pill flex items-center gap-1.5', activeTab === key && 'glass-pill-on')}
               >
-                <span className={cn('w-1.5 h-1.5 rounded-full', b.status === 'active' ? 'bg-apple-green' : 'bg-apple-label-3',
-                  active && 'ring-1 ring-white/60')} />
+                <span className="w-1.5 h-1.5 rounded-full bg-apple-green shadow-[0_0_5px_var(--apple-green)]" />
                 {b.name}
               </button>
             )
           })}
+        </div>
+      )}
+
+      {/* Closed businesses — collapsed into one expandable row */}
+      {closedStats.length > 0 && (
+        <div className="apple-card overflow-hidden mb-4">
+          <button
+            onClick={() => setShowClosed(s => !s)}
+            className="w-full flex items-center gap-2 px-4 md:px-5 py-3.5 text-left hover:bg-apple-surface-2"
+          >
+            <CheckCircle2 size={15} className="text-apple-label-3 shrink-0" />
+            <span className="text-[14px] font-semibold text-apple-label">Closed Investments</span>
+            <span className="apple-badge bg-apple-surface-3 text-apple-label-3">{closedStats.length}</span>
+            <span className="flex-1" />
+            <ChevronDown size={16} className={cn('text-apple-label-3 transition-transform', showClosed && 'rotate-180')} />
+          </button>
+
+          {showClosed && (
+            <div className="divide-y divide-apple-separator border-t border-apple-separator">
+              {closedStats.map(b => {
+                const key = tabKey(b.id)
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setActiveTab(activeTab === key ? 'all' : key)}
+                    className={cn('w-full text-left px-4 md:px-5 py-3.5 hover:bg-apple-surface-2', activeTab === key && 'bg-apple-blue-light')}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-apple-label-3 shrink-0" />
+                      <span className="text-[14px] font-semibold text-apple-label truncate">{b.name}</span>
+                      <span className="apple-badge bg-apple-surface-3 text-apple-label-3">closed</span>
+                      <span className="flex-1" />
+                      <span className="text-[13px] font-bold text-apple-green shrink-0">+{formatCurrency(b.profit)}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 mt-2.5 ml-3.5">
+                      <div>
+                        <div className="text-[11px] text-apple-label-3">Invested</div>
+                        <div className="text-[13px] font-bold text-apple-label">LKR {formatCurrency(b.invested)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-apple-label-3">Returned</div>
+                        <div className="text-[13px] font-bold text-apple-orange">LKR {formatCurrency(b.paid)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-apple-label-3">Records</div>
+                        <div className="text-[13px] font-bold text-apple-label-2">{b.tx_count}</div>
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 

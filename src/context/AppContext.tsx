@@ -108,13 +108,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const deleteTransaction = useCallback(async (id: string) => {
-    if (USE_MOCK) {
-      setTransactions(prev => prev.filter(t => t.id !== id))
-      return
+    const tx = transactions.find(t => t.id === id)
+    if (!USE_MOCK) {
+      const { error } = await supabase!.from('transactions').delete().eq('id', id)
+      if (error) return
     }
-    const { error } = await supabase!.from('transactions').delete().eq('id', id)
-    if (!error) setTransactions(prev => prev.filter(t => t.id !== id))
-  }, [])
+    setTransactions(prev => prev.filter(t => t.id !== id))
+
+    // Last record of a business is gone → the business goes to the trash with it.
+    const bId = tx?.investment_id
+    if (bId && !transactions.some(t => t.investment_id === bId && t.id !== id)) {
+      const deleted_at = new Date().toISOString()
+      if (!USE_MOCK) {
+        const { error } = await supabase!.from('investments').update({ deleted_at }).eq('id', bId)
+        if (error) return
+      }
+      setInvestments(prev => prev.map(iv => iv.id === bId ? { ...iv, deleted_at } : iv))
+    }
+  }, [transactions])
 
   // ── Investors ────────────────────────────────────────────────
   const addInvestor = useCallback(async (inv: Omit<Investor, 'id' | 'created_at'>) => {
