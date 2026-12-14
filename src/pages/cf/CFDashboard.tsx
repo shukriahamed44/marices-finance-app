@@ -3,11 +3,11 @@ import { ArrowDownLeft, ArrowUpRight, Wallet, TrendingUp, TrendingDown, Trash2, 
 import { useCF } from '../../context/CFContext'
 import { formatCurrency, formatDate } from '../../lib/utils'
 import CFAddMoneyModal from '../../components/cf/CFAddMoneyModal'
-import { cfTile, cfHero, cfLabel, CF_GREEN, CF_RED } from '../../components/cf/cfStyles'
+import { cfTile, cfHero, cfLabel, CF_GREEN, CF_RED, CF_AMBER } from '../../components/cf/cfStyles'
 import type { CFDirection } from '../../lib/cf-types'
 
 export default function CFDashboard() {
-  const { totalBalance, totalIn, totalOut, recentTransactions, clients, deleteTransaction, loading } = useCF()
+  const { totalBalance, totalIn, totalOut, totalDue, recentTransactions, clients, deleteTransaction, loading } = useCF()
   const [modal, setModal] = useState<CFDirection | null>(null)
 
   if (loading) {
@@ -58,7 +58,7 @@ export default function CFDashboard() {
       </div>
 
       {/* In / Out / Clients stat row */}
-      <div className="grid grid-cols-3 gap-3 md:gap-4 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-4">
         <div className="p-4 md:p-5" style={cfTile}>
           <div className="flex items-center justify-between">
             <span className={cfLabel}>Total In</span>
@@ -74,6 +74,14 @@ export default function CFDashboard() {
           </div>
           <div className="text-[18px] md:text-[26px] font-bold text-white mt-2 leading-none truncate">{formatCurrency(totalOut)}</div>
           <div className="text-white/35 text-[11px] mt-1">LKR spent</div>
+        </div>
+        <div className="p-4 md:p-5" style={cfTile}>
+          <div className="flex items-center justify-between">
+            <span className={cfLabel}>Total Due</span>
+            <Receipt size={16} style={{ color: CF_AMBER }} />
+          </div>
+          <div className="text-[18px] md:text-[26px] font-bold text-white mt-2 leading-none truncate">{formatCurrency(totalDue)}</div>
+          <div className="text-white/35 text-[11px] mt-1">LKR owed by clients</div>
         </div>
         <div className="p-4 md:p-5" style={cfTile}>
           <div className="flex items-center justify-between">

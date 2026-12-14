@@ -19,6 +19,7 @@ interface CFContextValue {
   totalIn: number
   totalOut: number
   totalOwed: number
+  totalDue: number
   recentTransactions: CFTransactionWithClient[]
 
   loadError: string | null
@@ -108,6 +109,15 @@ export function CFProvider({ children }: { children: ReactNode }) {
   const totalOwed = useMemo(() =>
     debts.filter(d => !d.settled).reduce((s, d) => s + Number(d.amount), 0),
     [debts])
+
+  // Sum of per-client outstanding (billed - paid, floored at 0 per client)
+  const totalDue = useMemo(() =>
+    clients.reduce((sum, c) => {
+      const billed = jobs.filter(j => j.client_id === c.id).reduce((s, j) => s + Number(j.total_amount), 0)
+      const paid = transactions.filter(t => t.client_id === c.id && t.direction === 'in').reduce((s, t) => s + Number(t.amount), 0)
+      return sum + Math.max(billed - paid, 0)
+    }, 0),
+    [clients, jobs, transactions])
 
   const recentTransactions: CFTransactionWithClient[] = useMemo(() =>
     [...transactions]
@@ -253,7 +263,7 @@ export function CFProvider({ children }: { children: ReactNode }) {
   return (
     <CFContext.Provider value={{
       clients, jobs, transactions, debts, investments, loading, loadError,
-      totalBalance, totalIn, totalOut, totalOwed, recentTransactions,
+      totalBalance, totalIn, totalOut, totalOwed, totalDue, recentTransactions,
       addClient, deleteClient, addJob, deleteJob, addDebt, updateDebt, deleteDebt, addTransaction, deleteTransaction,
       addInvestment, updateInvestment, deleteInvestment,
       getClientById, getJobsByClient, getClientStats, getJobStats,

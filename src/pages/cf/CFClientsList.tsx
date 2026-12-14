@@ -8,7 +8,7 @@ import { cfTile, cfModal, cfInput, cfInputRing, cfLabel, cfPrimaryBtn, CF_GREEN,
 
 export default function CFClientsList() {
   const navigate = useNavigate()
-  const { clients, getClientStats, addClient, loading, loadError } = useCF()
+  const { clients, getClientStats, addClient, totalDue, loading, loadError } = useCF()
   const [adding, setAdding]   = useState(false)
   const [name, setName]       = useState('')
   const [saving, setSaving]   = useState(false)
@@ -40,6 +40,7 @@ export default function CFClientsList() {
         <div>
           <h1 className="text-[26px] md:text-[32px] font-bold text-white tracking-tight">Clients</h1>
           <p className="text-[13px] text-white/40 mt-0.5">Track jobs and outstanding payments per client.</p>
+          <p className="text-[14px] font-semibold mt-1" style={{ color: CF_AMBER }}>Total due: LKR {formatCurrency(totalDue)}</p>
         </div>
         <button
           onClick={() => setAdding(true)}
